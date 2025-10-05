@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>মোবাইল ভয়েস কল রেকর্ডিং অ্যাপ</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f2f5;
+            margin: 0;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .controls {
+            margin-bottom: 20px;
+        }
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #45a049;
+        }
+        .btn-stop {
+            background-color: #f44336;
+        }
+        .btn-stop:hover {
+            background-color: #da190b;
+        }
+        .btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .status {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .recording-list {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+        }
+        .recording-list li {
+            background-color: #f9f9f9;
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>ভয়েস কল রেকর্ডার</h1>
+        <div class="status" id="status">স্ট্যাটাস: নিষ্ক্রিয়</div>
+        <div class="controls">
+            <button class="btn" id="startCallBtn">কল শুরু করুন</button>
+            <button class="btn" id="startRecordBtn" disabled>রেকর্ড শুরু করুন</button>
+            <button class="btn btn-stop" id="stopRecordBtn" disabled>রেকর্ড বন্ধ করুন</button>
+        </div>
+        <div id="recordings">
+            <h2>রেকর্ডিং তালিকা</h2>
+            <ul class="recording-list" id="recordingList"></ul>
+        </div>
+    </div>
+
+    <script>
+        // এই অ্যাপটি সম্পূর্ণভাবে কাজ করার জন্য জাভাস্ক্রিপ্ট কোড প্রয়োজন।
+        // নিচে একটি বেসিক কার্যকারিতার উদাহরণ দেওয়া হলো:
+
+        const startCallBtn = document.getElementById('startCallBtn');
+        const startRecordBtn = document.getElementById('startRecordBtn');
+        const stopRecordBtn = document.getElementById('stopRecordBtn');
+        const statusDiv = document.getElementById('status');
+        const recordingList = document.getElementById('recordingList');
+
+        let mediaRecorder;
+        let recordedChunks = [];
+
+        startCallBtn.addEventListener('click', () => {
+            statusDiv.textContent = 'স্ট্যাটাস: কল চলছে...';
+            startCallBtn.disabled = true;
+            startRecordBtn.disabled = false;
+        });
+
+        startRecordBtn.addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const li = document.createElement('li');
+                    const audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = url;
+                    const downloadLink = document.createElement('a');
+                    downloadLink.href = url;
+                    downloadLink.download = `recording-${new Date().toISOString()}.webm`;
+                    downloadLink.textContent = 'ডাউনলোড';
+                    downloadLink.style.marginLeft = '10px';
+                    li.appendChild(audio);
+                    li.appendChild(downloadLink);
+                    recordingList.appendChild(li);
+                    recordedChunks = [];
+                };
+                mediaRecorder.start();
+                statusDiv.textContent = 'স্ট্যাটাস: রেকর্ডিং চলছে...';
+                startRecordBtn.disabled = true;
+                stopRecordBtn.disabled = false;
+            } catch (error) {
+                console.error('মাইক্রোফোন অ্যাক্সেস করা যায়নি:', error);
+                statusDiv.textContent = 'ত্রুটি: মাইক্রোফোন অ্যাক্সেস করা যায়নি';
+            }
+        });
+
+        stopRecordBtn.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                statusDiv.textContent = 'স্ট্যাটাস: রেকর্ডিং সম্পন্ন';
+                startRecordBtn.disabled = false;
+                stopRecordBtn.disabled = true;
+            }
+        });
+    </script>
+
+</body>
+</html>
